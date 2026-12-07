@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>勝率カウンター</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--tx:#1b1f2a;--sub:#6b7280;--ac:#4f46e5;--win:#16a34a;--lose:#dc2626;--bd:#e5e7eb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1016;--card:#1a1d27;--tx:#eef0f6;--sub:#9aa1b2;--ac:#818cf8;--win:#4ade80;--lose:#f87171;--bd:#2c3040;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1016;--card:#1a1d27;--tx:#eef0f6;--sub:#9aa1b2;--ac:#818cf8;--win:#4ade80;--lose:#f87171;--bd:#2c3040;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding:12px;max-width:520px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+select,input,button{font:inherit;color:var(--tx)}
+select,input[type=text],input[type=number],input[type=datetime-local]{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;min-width:0}
+select{flex:1;font-weight:600}
+button{border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:10px 12px;cursor:pointer}
+.big{font-size:22px;font-weight:800;padding:16px 0;flex:1;border:none;color:#fff}
+.win{background:#16a34a}.lose{background:#dc2626}.draw{background:#6b7280}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:20px}.stats span{font-size:11px;color:var(--sub)}
+.rate{font-size:44px;font-weight:800;text-align:center;color:var(--ac);line-height:1.1}
+.rate small{font-size:14px;color:var(--sub);display:block;font-weight:500}
+h2{font-size:13px;color:var(--sub);margin:0 0 8px;font-weight:600}
+.hist{max-height:260px;overflow-y:auto}
+.h{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.h:last-child{border:none}
+.tag{width:28px;text-align:center;border-radius:6px;color:#fff;font-weight:700;font-size:12px;padding:2px 0}
+.h .no{color:var(--sub);width:32px;font-size:12px}
+.h .sc{flex:1}.h .dt{color:var(--sub);font-size:11px}
+.x{padding:2px 8px;border-radius:6px}
+.del{color:var(--lose)}
+#mg{display:none}
+.mt{margin-top:8px}
+.empty{color:var(--sub);text-align:center;padding:12px;font-size:14px}
+.tg{display:flex;gap:6px}.tg button{padding:5px 8px;font-size:12px}.tg .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.dy{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}.dy:last-child{border:none}
+.dy .d{width:70px;font-weight:600}.dy .r{flex:1;color:var(--sub);font-size:13px}.dy .p{font-weight:700;color:var(--ac)}.dy .s{width:64px;text-align:right;font-size:13px}
+#detail{display:none}
+.gc{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px;cursor:pointer}
+.gc:active{transform:scale(.99)}
+.gt{font-weight:700;font-size:16px}.gr{font-size:32px;font-weight:800;color:var(--ac);line-height:1.2}.gs{font-size:12px;color:var(--sub)}
+.dots{display:flex;gap:4px;margin-top:8px;min-height:10px}.dots i{width:10px;height:10px;border-radius:50%;display:block}
+.rb{padding:6px 10px}.rb.on{color:#fff;border-color:transparent}.rb.on[data-r="W"]{background:var(--win)}.rb.on[data-r="D"]{background:var(--sub)}.rb.on[data-r="L"]{background:var(--lose)}
+.h.eh{flex-wrap:wrap}.h .e{padding:2px 8px;border-radius:6px}
+svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<div id="home">
+  <div class="card">
+    <div style="font-size:20px;font-weight:800">🏠 ホーム</div>
+    <div class="stats mt">
+      <div><b id="ha">--</b><span>全体の勝率</span></div>
+      <div><b id="hg">0</b><span>総試合数</span></div>
+      <div><b id="hn">0</b><span>登録した試合</span></div>
+    </div>
+  </div>
+  <div id="hl"></div>
+  <div class="card">
+    <h2>新しい試合を追加</h2>
+    <div class="row"><input type="text" id="nn" placeholder="試合の名前（例：ランクマ）" style="flex:1"></div>
+    <div class="row mt"><span style="color:var(--sub);font-size:13px;flex:1">初期点数（初期レートなど）</span><input type="number" id="ni0" value="0" style="width:110px;text-align:right"></div>
+    <div class="row mt"><button id="na" style="flex:1">追加</button></div>
+  </div>
+</div>
+<div id="detail">
+<div class="card">
+  <div class="row">
+    <button id="bk">← ホーム</button>
+    <div id="ttl" style="flex:1;font-weight:800;font-size:18px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    <button id="mgb">編集</button>
+  </div>
+  <div id="mg">
+    <div class="row mt"><input type="text" id="nm" placeholder="チャンネル名" style="flex:1"></div>
+    <div class="row mt"><span style="color:var(--sub);font-size:13px;flex:1">初期点数</span><input type="number" id="ni" style="width:110px;text-align:right"><button id="si">変更</button></div>
+    <div class="row mt"><span style="color:var(--sub);font-size:13px;flex:1">勝率の計算</span><select id="dr" style="flex:2"><option value="1">引き分けを含める（勝÷全試合）</option><option value="0">含めない（勝÷(勝+負)）</option></select></div>
+    <div class="row mt">
+      <button id="ren" style="flex:1">名前変更</button>
+      <button id="rm" class="del" style="flex:1">削除</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="rate"><span id="rt">--</span><small id="rs"></small></div>
+  <div class="stats mt" style="grid-template-columns:repeat(4,1fr)">
+    <div><b id="sg">0</b><span>試合</span></div>
+    <div><b id="sw" style="color:var(--win)">0</b><span>勝ち</span></div>
+    <div><b id="sl" style="color:var(--lose)">0</b><span>負け</span></div>
+    <div><b id="sd" style="color:var(--sub)">0</b><span>引き分け</span></div>
+    <div><b id="st">0</b><span id="stl">合計得点</span></div>
+    <div><b id="sa">-</b><span>平均得点</span></div>
+    <div style="grid-column:span 2"><b id="sk">-</b><span>連勝/連敗</span></div>
+    <div style="grid-column:span 2"><b id="sx">-</b><span>最高レート</span></div>
+    <div style="grid-column:span 2"><b id="sv">-</b><span>平均レート</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>結果を記録（得点は任意）</h2>
+  <div class="row">
+    <button id="sgn" style="width:48px;font-size:20px;font-weight:700">＋</button>
+    <input type="number" id="pt" inputmode="numeric" min="0" placeholder="1試合あたりの得点（例：30）" style="flex:1">
+    <span style="color:var(--sub)">点</span>
+  </div>
+  <div class="row mt">
+    <span style="color:var(--sub);font-size:13px;flex:1">試合数（まとめて記録）</span>
+    <button id="cm" style="width:44px">−</button>
+    <input type="number" id="cn" value="1" min="1" max="50" inputmode="numeric" style="width:64px;text-align:center">
+    <button id="cp" style="width:44px">＋</button>
+  </div>
+  <div class="row mt">
+    <button class="big win" id="bw">勝ち</button>
+    <button class="big draw" id="bd">引分</button>
+    <button class="big lose" id="bl">負け</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">勝率の推移</h2><div class="tg"><button data-m="g" class="on">1戦ごと</button><button data-m="d">日</button><button data-m="w">週</button><button data-m="m">月</button><button data-m="y">年</button></div></div>
+  <div id="ch"></div>
+</div>
+
+<div class="card">
+  <h2 id="dh">日別の記録</h2>
+  <div class="hist" id="dl"></div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">履歴</h2><button id="un">1つ戻す</button></div>
+  <div class="hist mt" id="hs"></div>
+</div>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var S,sign=1,armed=false,mode='g',view='home',editI=-1,eR='W';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function load(){try{S=JSON.parse(localStorage.getItem('winrate1'))}catch(e){S=null}
+ if(!S||!S.ch)S={cur:'',ch:[]}}
+function save(){try{localStorage.setItem('winrate1',JSON.stringify(S))}catch(e){}}
+function cur(){return S.ch.find(function(c){return c.id===S.cur})||S.ch[0]}
+function fmt(n){return (n>0?'+':'')+n}
+
+function record(r){
+  var v=parseInt($('pt').value,10);
+  v=isNaN(v)?0:sign*Math.abs(v);
+  var n=cnt();
+  for(var i=0;i<n;i++)cur().g.push({r:r,s:v,t:Date.now()+i});
+  $('pt').value='';$('cn').value=1;lab();save();render();
+}
+
+function chart(g,nd){
+  if(!g.length)return '<div class="empty">まだ記録がありません</div>';
+  var data=g.slice(-60),off=g.length-data.length,w=0,dn=0,pts=[],dat=[];
+  for(var i=0;i<off;i++){if(g[i].r==='W')w++;if(g[i].r!=='D'||!nd)dn++}
+  data.forEach(function(x){if(x.r==='W')w++;if(x.r!=='D'||!nd)dn++;if(dn){pts.push(w/dn*100);dat.push(x)}});
+  if(!pts.length)return '<div class="empty">まだ記録がありません</div>';
+  var W=320,H=170,L=30,R=10,T=10,B=22,iw=W-L-R,ih=H-T-B;
+  var px=function(i){return L+(pts.length===1?iw/2:i*iw/(pts.length-1))};
+  var py=function(v){return T+ih-v/100*ih};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="勝率の推移グラフ">';
+  [0,50,100].forEach(function(v){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="var(--bd)" stroke-dasharray="'+(v===50?'4 3':'0')+'"/>';
+    s+='<text x="'+(L-4)+'" y="'+(py(v)+4)+'" font-size="10" text-anchor="end" fill="var(--sub)">'+v+'%</text>';
+  });
+  var d=pts.map(function(v,i){return (i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)}).join(' ');
+  if(pts.length>1)s+='<path d="'+d+'" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/>';
+  pts.forEach(function(v,i){
+    s+='<circle cx="'+px(i).toFixed(1)+'" cy="'+py(v).toFixed(1)+'" r="'+(pts.length>30?2:3.5)+'" fill="'+(dat[i].r==='W'?'var(--win)':dat[i].r==='D'?'var(--sub)':'var(--lose)')+'"/>';
+  });
+  s+='<text x="'+L+'" y="'+(H-6)+'" font-size="10" fill="var(--sub)">'+(off+1)+'戦目</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-6)+'" font-size="10" text-anchor="end" fill="var(--sub)">'+g.length+'戦目</text>';
+  return s+'</svg>';
+}
+
+function days(g,u){var o=[],m={};g.forEach(function(x){var d=new Date(x.t),y=d.getFullYear(),mo=d.getMonth()+1,dd=d.getDate(),k,lb;
+ if(u==='w'){var mn=new Date(y,mo-1,dd-(d.getDay()+6)%7);k='w'+mn.getTime();lb=(mn.getMonth()+1)+'/'+mn.getDate()+'〜'}
+ else if(u==='m'){k=y+'-'+mo;lb=y+'/'+mo}
+ else if(u==='y'){k=''+y;lb=y+'年'}
+ else{k=y+'-'+mo+'-'+dd;lb=mo+'/'+dd}
+ if(!m[k]){m[k]={label:lb,w:0,l:0,d:0,s:0};o.push(m[k])}
+ if(x.r==='W')m[k].w++;else if(x.r==='D')m[k].d++;else m[k].l++;m[k].s+=x.s});return o}
+function dayList(d,nd){
+ if(!d.length)return '<div class="empty">まだ記録がありません</div>';
+ return d.slice().reverse().map(function(x){var n=x.w+x.l+x.d,dn=nd?x.w+x.l:n;return '<div class="dy"><span class="d">'+x.label+'</span><span class="r">'+n+'戦 '+x.w+'勝'+x.l+'敗'+(x.d?x.d+'分':'')+'</span><span class="p">'+(dn?(x.w/dn*100).toFixed(0)+'%':'-')+'</span><span class="s">'+fmt(x.s)+'点</span></div>'}).join('')}
+function chartDay(d,nd){
+ if(!d.length)return '<div class="empty">まだ記録がありません</div>';
+ d=d.slice(-30).filter(function(x){return (nd?x.w+x.l:x.w+x.l+x.d)>0});
+ if(!d.length)return '<div class="empty">まだ記録がありません</div>';
+ var W=320,H=170,L=30,R=10,T=10,B=22,iw=W-L-R,ih=H-T-B;
+ var px=function(i){return L+(d.length===1?iw/2:i*iw/(d.length-1))},py=function(v){return T+ih-v/100*ih};
+ var r=d.map(function(x){return x.w/(nd?x.w+x.l:x.w+x.l+x.d)*100});
+ var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="日別勝率のグラフ">';
+ [0,50,100].forEach(function(v){
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="var(--bd)" stroke-dasharray="'+(v===50?'4 3':'0')+'"/>';
+  s+='<text x="'+(L-4)+'" y="'+(py(v)+4)+'" font-size="10" text-anchor="end" fill="var(--sub)">'+v+'%</text>';
+ });
+ if(r.length>1)s+='<path d="'+r.map(function(v,i){return (i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)}).join(' ')+'" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/>';
+ r.forEach(function(v,i){s+='<circle cx="'+px(i).toFixed(1)+'" cy="'+py(v).toFixed(1)+'" r="4" fill="'+(v>=50?'var(--win)':'var(--lose)')+'"/>'});
+ s+='<text x="'+L+'" y="'+(H-6)+'" font-size="10" fill="var(--sub)">'+d[0].label+'</text>';
+ s+='<text x="'+(W-R)+'" y="'+(H-6)+'" font-size="10" text-anchor="end" fill="var(--sub)">'+d[d.length-1].label+'</text>';
+ return s+'</svg>'}
+function dtl(t){var d=new Date(t);function p(n){return ('0'+n).slice(-2)}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
+function editRow(o){
+  var rb=['W','D','L'].map(function(k){return '<button class="rb'+(k===eR?' on':'')+'" data-r="'+k+'">'+(k==='W'?'勝':k==='D'?'分':'負')+'</button>'}).join('');
+  return '<div class="h eh"><span class="no">#'+(o.i+1)+'</span>'+rb+'<input type="number" id="es" value="'+o.x.s+'" style="width:84px"><input type="datetime-local" id="et" value="'+dtl(o.x.t)+'" style="flex:1;min-width:160px"><button data-sv="1">保存</button><button data-cn="1">取消</button></div>';
+}
+function renderDetail(){
+  var c=cur();S.cur=c.id;
+  $('ttl').textContent=c.name;
+  var g=c.g,n=g.length,w=g.filter(function(x){return x.r==='W'}).length,d0=g.filter(function(x){return x.r==='D'}).length,l=n-w-d0;
+  var tot=g.reduce(function(a,x){return a+x.s},0);
+  var den=c.nd?w+l:n;$('rt').textContent=den?(w/den*100).toFixed(1)+'%':'--';
+  $('rs').textContent=n?w+'勝 '+l+'敗'+(d0?' '+d0+'分':'')+(c.nd?'（引分除く）':''):'勝率';
+  $('sg').textContent=n;$('sw').textContent=w;$('sl').textContent=l;$('sd').textContent=d0;
+  $('st').textContent=fmt(tot+(c.init||0));
+  $('stl').textContent=c.init?'合計（初期'+fmt(c.init)+'含む）':'合計得点';
+  $('sa').textContent=n?(tot/n).toFixed(1):'-';
+  var run=c.init||0,mx=run,sm=0;g.forEach(function(x){run+=x.s;if(run>mx)mx=run;sm+=run});
+  $('sx').textContent=(n||c.init)?mx:'-';$('sv').textContent=n?(sm/n).toFixed(1):'-';
+  var k='-';
+  if(n){var last=g[n-1].r,m=0;for(var i=n-1;i>=0&&g[i].r===last;i--)m++;k=m+(last==='W'?'連勝':last==='D'?'連続引分':'連敗')}
+  $('sk').textContent=k;
+  var u=mode==='g'?'d':mode,dd=days(g,u);
+  $('ch').innerHTML=mode==='g'?chart(g,c.nd):chartDay(dd,c.nd);
+  $('dl').innerHTML=dayList(dd,c.nd);
+  $('dh').textContent={d:'日別',w:'週別',m:'月別',y:'年別'}[u]+'の記録';
+  Array.prototype.forEach.call(document.querySelectorAll('.tg button'),function(b){b.className=b.getAttribute('data-m')===mode?'on':''});
+  $('hs').innerHTML=n?g.map(function(x,i){return {x:x,i:i}}).reverse().map(function(o){
+    var d=new Date(o.x.t);
+    if(o.i===editI)return editRow(o);
+    return '<div class="h"><span class="no">#'+(o.i+1)+'</span><span class="tag" style="background:var(--'+(o.x.r==='W'?'win':o.x.r==='D'?'sub':'lose')+')">'+(o.x.r==='W'?'勝':o.x.r==='D'?'分':'負')+'</span><span class="sc">'+fmt(o.x.s)+' 点</span><span class="dt">'+(d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'</span><button class="e" data-e="'+o.i+'">✎</button><button class="x" data-i="'+o.i+'">✕</button></div>';
+  }).join(''):'<div class="empty">履歴はまだありません</div>';
+}
+
+function stat(c){var n=c.g.length,w=c.g.filter(function(x){return x.r==='W'}).length;return{n:n,w:w,d:c.g.filter(function(x){return x.r==='D'}).length,l:n-w-c.g.filter(function(x){return x.r==='D'}).length,s:(c.init||0)+c.g.reduce(function(a,x){return a+x.s},0)}}
+function renderHome(){
+  var tn=0,tw=0,td=0;
+  $('hl').innerHTML=S.ch.map(function(c){var t=stat(c);tn+=t.n;tw+=t.w;var den=c.nd?t.w+t.l:t.n;td+=den;
+    var dots=c.g.slice(-10).map(function(x){return '<i style="background:var(--'+(x.r==='W'?'win':x.r==='D'?'sub':'lose')+')"></i>'}).join('');
+    return '<div class="gc" data-id="'+esc(c.id)+'"><div class="gt">'+esc(c.name)+'</div><div class="gr">'+(den?(t.w/den*100).toFixed(1)+'%':'--')+'</div><div class="gs">'+t.n+'戦 '+t.w+'勝'+t.l+'敗'+(t.d?t.d+'分':'')+' ／ 合計 '+fmt(t.s)+'点</div><div class="dots">'+dots+'</div></div>'}).join('')||'<div class="card empty">まだ試合がありません。下から追加してください</div>';
+  $('ha').textContent=td?(tw/td*100).toFixed(1)+'%':'--';$('hg').textContent=tn;$('hn').textContent=S.ch.length;
+}
+function render(){
+  if(view==='detail'&&!S.ch.some(function(c){return c.id===S.cur}))view='home';
+  var h=view==='home';
+  $('home').style.display=h?'block':'none';$('detail').style.display=h?'none':'block';
+  if(h)renderHome();else renderDetail();
+}
+$('hl').onclick=function(e){var el=e.target.closest('.gc');if(!el)return;S.cur=el.getAttribute('data-id');view='detail';save();render();window.scrollTo(0,0)};
+$('na').onclick=function(){var v=$('nn').value.trim();if(!v)return;var i0=parseInt($('ni0').value,10);S.ch.push({id:'c'+Date.now(),name:v,init:isNaN(i0)?0:i0,g:[]});$('nn').value='';$('ni0').value=0;save();render()};
+$('bk').onclick=function(){view='home';editI=-1;$('mg').style.display='none';render();window.scrollTo(0,0)};
+$('bw').onclick=function(){record('W')};
+$('bl').onclick=function(){record('L')};
+$('bd').onclick=function(){record('D')};
+$('sgn').onclick=function(){sign=-sign;this.textContent=sign>0?'＋':'−'};
+$('mgb').onclick=function(){var m=$('mg');m.style.display=m.style.display==='block'?'none':'block';$('nm').value=cur().name;$('ni').value=cur().init||0;$('dr').value=cur().nd?'0':'1'};
+$('ren').onclick=function(){var v=$('nm').value.trim();if(!v)return;cur().name=v;save();render()};
+$('rm').onclick=function(){
+  var b=this;
+  if(!armed){armed=true;b.textContent='もう一度押すと削除';setTimeout(function(){armed=false;b.textContent='削除'},2500);return}
+  armed=false;b.textContent='削除';
+  S.ch=S.ch.filter(function(x){return x.id!==S.cur});view='home';$('mg').style.display='none';save();render()};
+$('si').onclick=function(){var v=parseInt($('ni').value,10);cur().init=isNaN(v)?0:v;save();render()};
+$('un').onclick=function(){cur().g.pop();editI=-1;save();render()};
+$('hs').onclick=function(e){var t=e.target,g=cur().g,a=function(k){return t.getAttribute?t.getAttribute(k):null};
+  if(a('data-i')!==null){g.splice(+a('data-i'),1);editI=-1;save();render()}
+  else if(a('data-e')!==null){editI=+a('data-e');eR=g[editI].r;render()}
+  else if(a('data-r')!==null){eR=a('data-r');Array.prototype.forEach.call(t.parentNode.querySelectorAll('.rb'),function(b){b.className='rb'+(b===t?' on':'')})}
+  else if(a('data-cn')!==null){editI=-1;render()}
+  else if(a('data-sv')!==null){var v=parseInt($('es').value,10),ts=new Date($('et').value).getTime(),x=g[editI];
+    x.r=eR;x.s=isNaN(v)?0:v;if(!isNaN(ts))x.t=ts;g.sort(function(p,q){return p.t-q.t});editI=-1;save();render()}};
+
+function cnt(){var n=parseInt($('cn').value,10);return isNaN(n)?1:Math.max(1,Math.min(50,n))}
+function lab(){var n=cnt(),t=n>1?' ×'+n:'';$('bw').textContent='勝ち'+t;$('bd').textContent='引分'+t;$('bl').textContent='負け'+t}
+$('cm').onclick=function(){$('cn').value=Math.max(1,cnt()-1);lab()};
+$('cp').onclick=function(){$('cn').value=Math.min(50,cnt()+1);lab()};
+$('cn').oninput=lab;
+Array.prototype.forEach.call(document.querySelectorAll('.tg button'),function(b){b.onclick=function(){mode=b.getAttribute('data-m');render()}});
+$('dr').onchange=function(){cur().nd=this.value==='0';save();render()};
+load();render();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+</script>
+</body>
+</html>
